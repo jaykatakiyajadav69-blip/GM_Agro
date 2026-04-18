@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bg_btn_delete.xml -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#D32F2F33">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#FFEBEE" />
+        </shape>
+    </item>
+</ripple>
