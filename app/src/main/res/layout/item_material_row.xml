@@ -22,13 +22,28 @@
 
         <TextView
             android:id="@+id/tvMaterialName"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="#1A1A2E"
-            android:maxLines="1"
+            android:maxLines="2"
             android:ellipsize="end"/>
+
+        <TextView
+            android:id="@+id/tvTodayQtyBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/bg_today_qty_badge"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:layout_marginTop="3dp"
+            android:visibility="gone"/>
 
         <TextView
             android:id="@+id/tvMaterialPrice"
@@ -66,7 +81,6 @@
             android:gravity="center"/>
     </LinearLayout>
 
-    <!-- Qty input -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilQty"
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
@@ -89,15 +103,6 @@
             android:textAlignment="center"
             android:gravity="center"/>
 
-        <TextView
-            android:id="@+id/tvMaterialStock"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="0"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:textColor="@android:color/holo_green_dark"
-            android:layout_marginTop="4dp"/>
     </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Total -->

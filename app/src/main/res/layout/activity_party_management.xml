@@ -6,30 +6,30 @@
     android:layout_height="match_parent"
     android:background="#F0F4FF">
 
-    <!-- ── TOOLBAR ── -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:elevation="6dp">
+
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:background="#1565C0"
-            app:title="Party Bills"
+            app:title="Parties"
             app:titleTextColor="#FFFFFF"
             app:navigationIconTint="#FFFFFF"/>
+
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- ── CONTENT ── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <!-- ── DATE + SEARCH ROW ── -->
+        <!-- ===== DATE + TODAY BUTTON ===== -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -42,95 +42,172 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="12dp">
 
                 <!-- Date row -->
                 <LinearLayout
+                    android:id="@+id/layoutDatePicker"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="12dp">
+                    android:clickable="true"
+                    android:focusable="true">
 
-                    <!-- Tappable date area -->
-                    <LinearLayout
-                        android:id="@+id/layoutDatePicker"
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:padding="10dp"
-                        android:clickable="true"
-                        android:focusable="true">
+                        android:text="📅"
+                        android:textSize="14sp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_gravity="center_vertical"/>
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="📅  "
-                            android:textSize="14sp"/>
-
-                        <TextView
-                            android:id="@+id/tvSelectedDate"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Today"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:textColor="#1565C0"/>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/tvSelectedDate"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="10"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="#1A1A2E"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnToday"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="10dp"
+                        android:layout_height="35dp"
                         android:text="Today"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:textColor="#1565C0"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
                         app:strokeColor="#1565C0"
-                        app:cornerRadius="10dp"
-                        app:backgroundTint="@android:color/transparent"/>
+                        app:cornerRadius="8dp"
+                        android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    app:backgroundTint="@android:color/transparent"/>
                 </LinearLayout>
 
-                <!-- Search box -->
+                <!-- Divider -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#F0F0F0"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp"/>
+
+                <!-- ===== FILTER CHIPS: All | Party | Customer ===== -->
+                <!-- Compact, pill-shaped chips in a single horizontal row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Filter:"
+                        android:textSize="11sp"
+                        android:textColor="#9E9E9E"
+                        android:textStyle="bold"
+                        android:layout_marginEnd="10dp"/>
+
+                    <!-- All chip -->
+                    <TextView
+                        android:id="@+id/chipAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:text="All"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:layout_marginEnd="6dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/bg_chip_filter_selected"
+                        android:textColor="@android:color/white"/>
+
+                    <!-- Party chip -->
+                    <TextView
+                        android:id="@+id/chipParty"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:text="Party"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:layout_marginEnd="6dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/bg_chip_filter_unselected"
+                        android:textColor="@android:color/darker_gray"/>
+
+                    <!-- Customer chip -->
+                    <TextView
+                        android:id="@+id/chipCustomer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:text="Customer"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/bg_chip_filter_unselected"
+                        android:textColor="@android:color/darker_gray"/>
+
+                </LinearLayout>
+
+                <!-- Search field -->
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Search Party / Marko"
+                    android:layout_marginTop="10dp"
+                    android:hint="Search by name or marko…"
                     app:boxCornerRadiusTopStart="10dp"
                     app:boxCornerRadiusTopEnd="10dp"
                     app:boxCornerRadiusBottomStart="10dp"
                     app:boxCornerRadiusBottomEnd="10dp"
                     app:boxStrokeColor="#1565C0"
-                    app:hintTextColor="#1565C0">
+                    app:hintTextColor="#9E9E9E"
+                    app:startIconDrawable="@android:drawable/ic_menu_search"
+                    app:startIconTint="#9E9E9E">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etSearchParty"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="text"
-                        android:textSize="14sp"/>
+                        android:textSize="14sp"
+                        android:textColor="#1A1A2E"/>
+
                 </com.google.android.material.textfield.TextInputLayout>
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Sub-header: sorted label -->
+        <!-- ===== NO DATA ===== -->
         <TextView
+            android:id="@+id/tvNoData"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="6dp"
-            android:text="Sorted by Highest Amount ↓"
-            android:textSize="11sp"
-            android:textColor="#9E9E9E"
-            android:textStyle="italic"/>
+            android:text="No bills found"
+            android:textSize="14sp"
+            android:textColor="#BDBDBD"
+            android:gravity="center"
+            android:padding="40dp"
+            android:visibility="gone"/>
 
-        <!-- Party list -->
+        <!-- ===== PARTY LIST ===== -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvParties"
             android:layout_width="match_parent"
@@ -140,18 +217,6 @@
             android:paddingEnd="12dp"
             android:paddingBottom="16dp"
             android:clipToPadding="false"/>
-
-        <!-- Empty state -->
-        <TextView
-            android:id="@+id/tvNoData"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="No party transactions found for this date"
-            android:textSize="14sp"
-            android:textColor="#BDBDBD"
-            android:gravity="center"
-            android:padding="40dp"
-            android:visibility="gone"/>
 
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

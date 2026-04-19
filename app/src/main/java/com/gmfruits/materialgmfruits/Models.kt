@@ -27,15 +27,16 @@ data class Material(
 // ─── BillItem ─────────────────────────────────────────────────────────────────
 @Parcelize
 data class BillItem(
-    val materialId   : String = "",
-    val materialName : String = "",
-    val unit         : String = "",
-    val pricePerUnit : Double = 0.0,
-    val gstPercent   : Double = 0.0,
-    val quantity     : Double = 0.0,
-    val baseAmount   : Double = 0.0,
-    val gstAmount    : Double = 0.0,
-    val totalAmount  : Double = 0.0
+    val materialId:   String = "",
+    val materialName: String = "",
+    val unit:         String = "",
+    val pricePerUnit: Double = 0.0,
+    val gstPercent:   Double = 0.0,
+    val quantity:     Double = 0.0,
+    val baseAmount:   Double = 0.0,
+    val gstAmount:    Double = 0.0,
+    val totalAmount:  Double = 0.0,
+    val isReturn:     Boolean = false   // ← ADD THIS FIELD (default false = normal sale item)
 ) : Parcelable
 
 // ─── MaterialBill ─────────────────────────────────────────────────────────────

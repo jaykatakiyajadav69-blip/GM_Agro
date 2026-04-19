@@ -18,4 +18,14 @@
         <item name="android:textColor">#000000</item>
         <item name="android:background">@drawable/cell_border</item>
     </style>
+
+    <!-- MaterialDatePicker — blue theme, centered, all devices -->
+    <style name="ThemeOverlay_App_MaterialDatePicker" parent="ThemeOverlay.MaterialComponents.MaterialCalendar">
+        <item name="colorPrimary">#1565C0</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSurface">@android:color/white</item>
+        <item name="colorOnSurface">#1A1A2E</item>
+        <item name="colorSecondary">#1565C0</item>
+        <item name="android:windowIsFloating">true</item>
+    </style>
 </resources>
