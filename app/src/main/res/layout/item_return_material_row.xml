@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- item_return_material_row.xml -->
+<!-- Used by DailyReportActivity to show each return line in the UI return section -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="7dp"
+    android:paddingBottom="7dp">
+
+    <!-- MATERIAL NAME — weight 2.5 -->
+    <TextView
+        android:id="@+id/tvRetMatName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="2.5"
+        android:textSize="11sp"
+        android:textColor="#212121"
+        android:text="Material" />
+
+    <!-- UNIT — weight 1 -->
+    <TextView
+        android:id="@+id/tvRetMatUnit"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textSize="11sp"
+        android:textColor="#555555"
+        android:text="KG" />
+
+    <!-- PRICE — weight 1 -->
+    <TextView
+        android:id="@+id/tvRetMatPrice"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textSize="11sp"
+        android:textColor="#555555"
+        android:text="₹0" />
+
+    <!-- GST — weight 1 -->
+    <TextView
+        android:id="@+id/tvRetMatGst"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textSize="11sp"
+        android:textColor="#555555"
+        android:text="-" />
+
+    <!-- TOTAL — weight 1.2 -->
+    <TextView
+        android:id="@+id/tvRetMatTotal"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.2"
+        android:gravity="end"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:textColor="#B71C1C"
+        android:text="₹0" />
+
+</LinearLayout>

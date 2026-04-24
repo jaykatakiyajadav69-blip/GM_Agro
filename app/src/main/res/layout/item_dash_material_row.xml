@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- item_dash_material_row.xml -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="8dp"
+    android:paddingBottom="4dp"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+
+    <!-- Row 1: Rank + Name + Amount -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tvDmRank"
+            android:layout_width="28dp"
+            android:layout_height="wrap_content"
+            android:text="#1"
+            android:textSize="10sp"
+            android:textColor="#888888"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvDmName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Material Name"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#1A1A2E"/>
+
+        <TextView
+            android:id="@+id/tvDmAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="₹0"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#1565C0"/>
+    </LinearLayout>
+
+    <!-- Row 2: Qty | Rate | GST -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="2dp"
+        android:paddingStart="28dp">
+
+        <TextView
+            android:id="@+id/tvDmQty"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="0 kg"
+            android:textSize="11sp"
+            android:textColor="#555555"/>
+
+        <TextView
+            android:id="@+id/tvDmPrice"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="₹0 / kg"
+            android:textSize="11sp"
+            android:textColor="#555555"
+            android:gravity="center"/>
+
+        <TextView
+            android:id="@+id/tvDmGst"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="No GST"
+            android:textSize="10sp"
+            android:textColor="#888888"
+            android:gravity="end"/>
+    </LinearLayout>
+
+    <!-- Progress bar -->
+    <View
+        android:id="@+id/viewDmBar"
+        android:layout_width="60dp"
+        android:layout_height="3dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginStart="28dp"
+        android:background="#1565C0"/>
+
+    <!-- Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="6dp"
+        android:background="#F0F0F0"/>
+
+</LinearLayout>
