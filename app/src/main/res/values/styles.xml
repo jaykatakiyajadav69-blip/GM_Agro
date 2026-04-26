@@ -28,4 +28,22 @@
         <item name="colorSecondary">#1565C0</item>
         <item name="android:windowIsFloating">true</item>
     </style>
+
+    <!-- Premium party picker bottom sheet -->
+    <style name="PartyPickerBottomSheet" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/PartyPickerBottomSheetStyle</item>
+    </style>
+
+    <style name="PartyPickerBottomSheetStyle" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/PartyPickerShapeAppearance</item>
+        <item name="android:elevation">16dp</item>
+    </style>
+
+    <style name="PartyPickerShapeAppearance" parent="ShapeAppearance.MaterialComponents.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">20dp</item>
+        <item name="cornerSizeTopRight">20dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
 </resources>

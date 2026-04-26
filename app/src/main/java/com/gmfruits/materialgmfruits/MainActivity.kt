@@ -22,6 +22,7 @@ import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.*
+import com.google.android.material.bottomsheet.BottomSheetDialog
 
 class MainActivity : AppCompatActivity() {
 
@@ -138,6 +139,7 @@ class MainActivity : AppCompatActivity() {
         setupListeners()
         setTodayDate()
         loadTodayStats()
+        deleteExpiredBills()
     }
 
     // ── SNACKBAR HELPERS ──────────────────────────────────────────────────────
@@ -236,16 +238,68 @@ class MainActivity : AppCompatActivity() {
             .whereGreaterThanOrEqualTo("timestamp", todayStart)
             .addSnapshotListener { snapshot, _ ->
                 val bills = snapshot?.documents ?: return@addSnapshotListener
+
                 val totalSales = bills
-                    .filter { it.getString("transactionType") != "RETURN" }
+                    .filter { it.getString("transactionType") == "SALE" }
                     .sumOf { it.getDouble("grandTotal") ?: 0.0 }
+
+                val totalReturns = bills
+                    .filter { it.getString("transactionType") == "RETURN" }
+                    .sumOf { it.getDouble("grandTotal") ?: 0.0 }
+
                 val uniqueParties = bills
                     .filter { it.getString("transactionType") != "RETURN" && it.getString("transactionType") != "STOCK_IN" }
                     .mapNotNull { it.getString("partyId") }
                     .toSet().size
-                tvTodaySalesAmount.text  = "₹${formatAmount(totalSales)}"
+
+                tvTodaySalesAmount.text  = "₹${formatAmount(totalSales - totalReturns)}"
                 tvTodayPartiesCount.text = uniqueParties.toString()
             }
+    }
+
+    // ── AUTO-DELETE bills older than 30 days ──────────────────────────────────
+// Runs once on app start, silently in background.
+// Deletes BOTH MAT- and RET- bills where todayDate is more than 30 days ago.
+// No UI impact — failures are silently ignored.
+    private fun deleteExpiredBills() {
+        val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+
+        // Build set of date strings for the last 30 days (inclusive) — these are SAFE, do NOT delete
+        val safeDates = mutableSetOf<String>()
+        val cal = Calendar.getInstance()
+        repeat(31) {   // today + 30 days back = 31 dates
+            safeDates.add(sdf.format(cal.time))
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+
+        // Query ALL bills, then filter client-side for todayDate NOT in safeDates
+        // This avoids any timestamp dependency — works even on old records with no timestamp
+        db.collection(AppConstants.COLLECTION_MATERIAL_BILLS)
+            .get()
+            .addOnSuccessListener { snap ->
+                if (snap.isEmpty) return@addOnSuccessListener
+
+                val toDelete = snap.documents.filter { doc ->
+                    val todayDateField = doc.getString("todayDate") ?: ""
+                    // Delete if todayDate is set AND not in the safe (last 30 days) set
+                    todayDateField.isNotBlank() && todayDateField !in safeDates
+                }
+
+                if (toDelete.isEmpty()) return@addOnSuccessListener
+
+                // Batch delete in chunks of 500 (Firestore limit)
+                var start = 0
+                while (start < toDelete.size) {
+                    val batch = db.batch()
+                    val end   = minOf(start + 500, toDelete.size)
+                    toDelete.subList(start, end).forEach { doc ->
+                        batch.delete(doc.reference)
+                    }
+                    batch.commit()
+                    start = end
+                }
+            }
+            .addOnFailureListener { /* silently ignore */ }
     }
 
     // ── TRANSACTION TYPE TABS ─────────────────────────────────────────────────
@@ -500,36 +554,150 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showPartySearchDialog() {
-        val dialogLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(8, 8, 8, 8)
+        // ── BottomSheetDialog — premium, responsive on phone + tablet ─────────
+        val dialog = BottomSheetDialog(this, R.style.PartyPickerBottomSheet)
+
+        // ── Root layout ────────────────────────────────────────────────────────
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         }
+
+        // ── Header bar ─────────────────────────────────────────────────────────
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(android.graphics.Color.parseColor("#1565C0"))
+            val dp16 = (16 * resources.displayMetrics.density).toInt()
+            val dp12 = (12 * resources.displayMetrics.density).toInt()
+            setPadding(dp16, dp16, dp16, dp12)
+        }
+
+        // Drag handle
+        val handle = View(this).apply {
+            val dp40 = (40 * resources.displayMetrics.density).toInt()
+            val dp4  = (4  * resources.displayMetrics.density).toInt()
+            layoutParams = LinearLayout.LayoutParams(dp40, dp4).also {
+                it.gravity = android.view.Gravity.CENTER_HORIZONTAL
+                it.bottomMargin = (8 * resources.displayMetrics.density).toInt()
+            }
+            background = resources.getDrawable(android.R.drawable.divider_horizontal_bright, null)
+            alpha = 0.4f
+        }
+
+        val tvTitle = TextView(this).apply {
+            text = "Select Party"
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(android.graphics.Color.WHITE)
+            val dp4 = (4 * resources.displayMetrics.density).toInt()
+            setPadding(0, dp4, 0, 0)
+        }
+
+        header.addView(handle)
+        header.addView(tvTitle)
+
+        // ── Search field ───────────────────────────────────────────────────────
+        val searchContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val dp12 = (12 * resources.displayMetrics.density).toInt()
+            val dp10 = (10 * resources.displayMetrics.density).toInt()
+            setPadding(dp12, dp10, dp12, dp10)
+            setBackgroundColor(android.graphics.Color.parseColor("#F0F4FF"))
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+
+        val searchIcon = TextView(this).apply {
+            text = "🔍"
+            textSize = 16f
+            val dp8 = (8 * resources.displayMetrics.density).toInt()
+            setPadding(dp8, 0, dp8, 0)
+        }
+
         val etSearch = EditText(this).apply {
-            hint = "Search party..."; setPadding(20, 20, 20, 20)
+            hint = "Search by name or marko…"
+            setHintTextColor(android.graphics.Color.parseColor("#9E9E9E"))
+            setTextColor(android.graphics.Color.parseColor("#1A1A2E"))
+            textSize = 15f
+            background = null
+            setSingleLine()
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            isFocusable = true
+            isFocusableInTouchMode = true
         }
-        val listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scrollView    = ScrollView(this).apply { addView(listContainer) }
-        dialogLayout.addView(etSearch); dialogLayout.addView(scrollView)
+        searchContainer.addView(searchIcon)
+        searchContainer.addView(etSearch)
 
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Select Party").setView(dialogLayout).create()
+        // ── Divider below search ───────────────────────────────────────────────
+        val searchDivider = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (1 * resources.displayMetrics.density).toInt()
+            )
+            setBackgroundColor(android.graphics.Color.parseColor("#E0E0E0"))
+        }
 
+        // ── Party list (scrollable) ────────────────────────────────────────────
+        val listContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val scrollView = ScrollView(this).apply {
+            val maxHeight = (resources.displayMetrics.heightPixels * 0.55).toInt()
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, maxHeight
+            )
+            addView(listContainer)
+        }
+
+        // ── Assemble root ──────────────────────────────────────────────────────
+        root.addView(header)
+        root.addView(searchContainer)
+        root.addView(searchDivider)
+        root.addView(scrollView)
+
+        // ── Build party list (same logic as before) ────────────────────────────
         fun buildList(filter: String) {
             listContainer.removeAllViews()
             val filtered = if (filter.isEmpty()) partyNamesList
-            else partyNamesList.filter { it.contains(filter, ignoreCase = true) }
+            else partyNamesList.filter { name ->
+                name.contains(filter, ignoreCase = true) ||
+                        (partyMarkoMap[name] ?: "").contains(filter, ignoreCase = true)
+            }
+
             if (filtered.isEmpty()) {
                 listContainer.addView(TextView(this).apply {
-                    text = "No parties found"; textSize = 14f; setPadding(20, 30, 20, 30)
+                    text = "No parties found"
+                    textSize = 14f
+                    gravity = android.view.Gravity.CENTER
+                    val dp32 = (32 * resources.displayMetrics.density).toInt()
+                    setPadding(dp32, dp32, dp32, dp32)
                     setTextColor(resources.getColor(android.R.color.darker_gray, theme))
                 })
                 return
             }
-            for (name in filtered) {
+
+            filtered.forEachIndexed { index, name ->
                 val marko       = partyMarkoMap[name] ?: ""
                 val displayText = if (marko.isNotBlank()) "$name  ($marko)" else name
-                listContainer.addView(TextView(this).apply {
-                    text = displayText; textSize = 16f; setPadding(20, 22, 20, 22)
-                    setTextColor(resources.getColor(android.R.color.black, theme))
+
+                // Row
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    val dp16 = (16 * resources.displayMetrics.density).toInt()
+                    val dp14 = (14 * resources.displayMetrics.density).toInt()
+                    setPadding(dp16, dp14, dp16, dp14)
+                    isClickable = true
+                    isFocusable = true
+                    // Ripple feedback
+                    background = android.util.TypedValue().also {
+                        theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
+                    }.let { resources.getDrawable(it.resourceId, theme) }
+
                     setOnClickListener {
                         val partyId = partyIdMap[name] ?: return@setOnClickListener
                         selectedPartyId   = partyId
@@ -537,21 +705,68 @@ class MainActivity : AppCompatActivity() {
                         tilPartySearch.error = null
                         setSpinnerPartyName(displayText)
                         dialog.dismiss()
-
-                        // ── BUG FIX 1 & 2: Load today's bill for selected party ──
-                        // This was missing in the original code.
-                        // Without this call:
-                        //   • thekedar/packer fields never populated
-                        //   • todayBillDocId stayed null → 2nd sale created NEW doc instead of merging
-                        //   • existing bill items never showed
                         loadPartyTodayBill(partyId)
+
                     }
-                })
-                listContainer.addView(View(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
-                    setBackgroundColor(resources.getColor(android.R.color.darker_gray, theme))
-                    alpha = 0.2f
-                })
+                }
+
+                // Avatar circle with first letter
+                val avatar = TextView(this).apply {
+                    text = name.take(1).uppercase()
+                    textSize = 15f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(android.graphics.Color.WHITE)
+                    gravity = android.view.Gravity.CENTER
+                    val dp36 = (36 * resources.displayMetrics.density).toInt()
+                    val dp8  = (8  * resources.displayMetrics.density).toInt()
+                    layoutParams = LinearLayout.LayoutParams(dp36, dp36).also {
+                        it.marginEnd = dp8
+                    }
+                    // Blue circle background
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(android.graphics.Color.parseColor("#1565C0"))
+                    }
+                }
+
+                // Name + marko column
+                val textCol = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+
+                val tvName = TextView(this).apply {
+                    text = name
+                    textSize = 15f
+                    setTextColor(android.graphics.Color.parseColor("#1A1A2E"))
+                    setSingleLine()
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+
+                val tvMarko = TextView(this).apply {
+                    text = if (marko.isNotBlank()) "Marko: $marko" else ""
+                    textSize = 12f
+                    setTextColor(android.graphics.Color.parseColor("#757575"))
+                    visibility = if (marko.isNotBlank()) View.VISIBLE else View.GONE
+                }
+
+                textCol.addView(tvName)
+                textCol.addView(tvMarko)
+                row.addView(avatar)
+                row.addView(textCol)
+                listContainer.addView(row)
+
+                // Thin divider between rows (not after last)
+                if (index < filtered.size - 1) {
+                    listContainer.addView(View(this).apply {
+                        val dp1  = (1  * resources.displayMetrics.density).toInt()
+                        val dp60 = (60 * resources.displayMetrics.density).toInt()
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp1
+                        ).also { it.marginStart = dp60 }
+                        setBackgroundColor(android.graphics.Color.parseColor("#F0F0F0"))
+                    })
+                }
             }
         }
 
@@ -561,6 +776,14 @@ class MainActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, i: Int, i1: Int, i2: Int) {}
             override fun onTextChanged(s: CharSequence?, i: Int, i1: Int, i2: Int) {}
         })
+
+        dialog.setContentView(root)
+
+// Force focus + keyboard on the search field
+        etSearch.requestFocus()
+        dialog.window?.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+        )
         dialog.show()
     }
 

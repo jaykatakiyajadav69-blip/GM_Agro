@@ -237,9 +237,56 @@ class DailyReportActivity : AppCompatActivity() {
     }
 
     private fun setupButtons() {
-        btnDownload.setOnClickListener { generateAndShareDailyPdf(openWhatsApp = false, print = true)  }
-        btnWhatsApp.setOnClickListener { generateAndShareDailyPdf(openWhatsApp = true,  print = false) }
-        btnBoth.setOnClickListener     { generateAndShareDailyPdf(openWhatsApp = true,  print = true)  }
+        val OWNER_MOBILE = "919313100840"   // E.164 without +, always opens this chat
+
+        btnDownload.setOnClickListener {
+            generateAndShareDailyPdf(openWhatsApp = false, print = true)
+        }
+
+        btnWhatsApp.setOnClickListener {
+            if (materialRows.isEmpty()) { showSnack("No sales data for today"); return@setOnClickListener }
+            generateAndShareDailyPdf(openWhatsApp = false, print = false)
+            // Open WhatsApp to owner number after PDF is generated
+            // We delay slightly so the PDF file is written before sharing
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                openPdfOnWhatsApp(OWNER_MOBILE)
+            }, 1500)
+        }
+
+        btnBoth.setOnClickListener {
+            if (materialRows.isEmpty()) { showSnack("No sales data for today"); return@setOnClickListener }
+            generateAndShareDailyPdf(openWhatsApp = false, print = true)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                openPdfOnWhatsApp(OWNER_MOBILE)
+            }, 1500)
+        }
+    }
+
+    private fun openPdfOnWhatsApp(mobile: String) {
+        val dir  = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+        val file = dir.listFiles { f -> f.name.endsWith(".pdf") }
+            ?.maxByOrNull { it.lastModified() } ?: run {
+            showSnack("PDF not found — generate first")
+            return
+        }
+
+        val uri = FileProvider.getUriForFile(
+            this, "${packageName}.fileprovider", file
+        )
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra("jid", "$mobile@s.whatsapp.net")  // pre-fills the recipient
+            setPackage("com.whatsapp")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            showSnack("WhatsApp not installed")
+        }
     }
 
     // ── LOAD PARTY DETAILS ────────────────────────────────────────────────────
@@ -411,12 +458,17 @@ class DailyReportActivity : AppCompatActivity() {
                     }
                 }
 
+                // ✅ CHANGE 1: Update tvTotalSale to show net (sale - return)
+                val net = rawTotalSale - returnGrandTotal
+                tvTotalSale.text  = "₹${formatAmount(net)}"
+                tvGrandTotal.text = "₹${formatAmount(net)}"
+                tvBillCount.text  = "${rawBillCount} Bills"
+
                 if (retMatMap.isEmpty() || returnGrandTotal <= 0.0) {
                     cardReturnSection.visibility = View.GONE
                     return@addOnSuccessListener
                 }
 
-                // Show return section
                 cardReturnSection.visibility = View.VISIBLE
                 llReturnItems.removeAllViews()
                 val inflater = LayoutInflater.from(this)
@@ -433,8 +485,7 @@ class DailyReportActivity : AppCompatActivity() {
                     llReturnItems.addView(row)
                 }
 
-                tvReturnTotal.text = "₹${formatAmount(returnGrandTotal)}"
-                val net = rawTotalSale - returnGrandTotal
+                tvReturnTotal.text   = "₹${formatAmount(returnGrandTotal)}"
                 tvNetSaleReturn.text = "₹${formatAmount(net)}"
             }
             .addOnFailureListener {
@@ -869,22 +920,24 @@ class DailyReportActivity : AppCompatActivity() {
         val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
 
         // ── PRINT ─────────────────────────────────────────────────────────────
-        if (print) {
-            val pm = getSystemService(PRINT_SERVICE) as PrintManager
-            try {
-                pm.print(
-                    "GMAgro_Daily_$ts",
-                    PdfPrintAdapter(this, file),
-                    PrintAttributes.Builder()
-                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                        .setResolution(PrintAttributes.Resolution("pdf", "pdf", 300, 300))
-                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                        .build()
-                )
-            } catch (e: Exception) {
-                showSnack("Print error: ${e.message}")
+            // ── PRINT ─────────────────────────────────────────────────────────────
+            if (print) {
+                val pm = getSystemService(PRINT_SERVICE) as PrintManager
+                try {
+                    pm.print(
+                        "GMAgro_Daily_$ts",
+                        PdfPrintAdapter(this, file),
+                        PrintAttributes.Builder()
+                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                            .setResolution(PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                            .build()
+                    )
+                } catch (e: Exception) {
+                    showSnack("Print error: ${e.message}")
+                }
             }
-        }
+// WhatsApp is now handled by openPdfOnWhatsApp() called from setupButtons()
 
         // ── WHATSAPP ──────────────────────────────────────────────────────────
         if (openWhatsApp) {
