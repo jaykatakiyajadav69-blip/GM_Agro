@@ -11,6 +11,9 @@
         <item name="colorOnSecondary">@color/black</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!-- Cursor, selection handles, and checkbox tint for LoginActivity EditTexts -->
+        <item name="colorControlActivated">@color/blue_700</item>
+        <item name="colorControlHighlight">@color/blue_700</item>
     </style>
 
     <style name="Theme.MaterialGMFruits" parent="Base.Theme.MaterialGMFruits" />
@@ -19,4 +22,7 @@
         <item name="colorPrimary">@color/primary_green</item>
         <item name="colorAccent">@color/primary_green</item>
     </style>
+
+
+
 </resources>

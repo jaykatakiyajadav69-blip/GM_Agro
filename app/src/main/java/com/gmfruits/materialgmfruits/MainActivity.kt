@@ -26,6 +26,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 
 class MainActivity : AppCompatActivity() {
 
+
+    private lateinit var btnOverflowMenu: TextView
     private val db = FirebaseFirestore.getInstance()
     private val partyList    = mutableListOf<Party>()
     private val materialList = mutableListOf<Material>()
@@ -222,6 +224,7 @@ class MainActivity : AppCompatActivity() {
         etPackerNameCust      = findViewById(R.id.etPackerNameCust)
         tilPackerMobileCust   = findViewById(R.id.tilPackerMobileCust)
         etPackerMobileCust    = findViewById(R.id.etPackerMobileCust)
+        btnOverflowMenu = findViewById(R.id.btnOverflowMenu)
     }
 
     private fun setTodayDate() {
@@ -963,6 +966,31 @@ class MainActivity : AppCompatActivity() {
         btnManageMaterials.setOnClickListener   { startActivity(Intent(this, MaterialManagementActivity::class.java)) }
         btnManageParties.setOnClickListener     { startActivity(Intent(this, PartyManagementActivity::class.java)) }
         btnDailyReport.setOnClickListener       { startActivity(Intent(this, DailyReportActivity::class.java)) }
+        btnOverflowMenu.setOnClickListener { view ->
+            val popup = android.widget.PopupMenu(this, view)
+            popup.menu.add(0, 1, 0, "🔑 Change Password")
+            popup.menu.add(0, 2, 1, "📧 Change Email")
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    1 -> {
+                        startActivity(
+                            Intent(this, LoginActivity::class.java)
+                                .putExtra("mode", "change_password")
+                        )
+                        true
+                    }
+                    2 -> {
+                        startActivity(
+                            Intent(this, LoginActivity::class.java)
+                                .putExtra("mode", "change_email")
+                        )
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+        }
     }
 
     // ── VALIDATION ────────────────────────────────────────────────────────────

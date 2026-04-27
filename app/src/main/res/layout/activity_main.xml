@@ -72,14 +72,29 @@
                 </LinearLayout>
 
                 <!-- Today's date -->
+                <!-- Today's date -->
                 <TextView
                     android:id="@+id/tvTodayDate"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:textColor="#BBDEFB"
                     android:textSize="11sp"
                     android:gravity="end"
-                    />
+                    android:layout_marginEnd="8dp"/>
+
+                <!-- 3-dot menu button -->
+                <TextView
+                    android:id="@+id/btnOverflowMenu"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:text="⋮"
+                    android:textSize="22sp"
+                    android:textColor="#FFFFFF"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackgroundBorderless"/>
             </LinearLayout>
 
             <!-- Row 2: Quick stat chips -->
@@ -215,6 +230,8 @@
                     app:backgroundTint="@android:color/transparent"/>
 
             </LinearLayout>
+
+
 
             <!-- ===== TRANSACTION TYPE TOGGLE ===== -->
             <com.google.android.material.card.MaterialCardView
