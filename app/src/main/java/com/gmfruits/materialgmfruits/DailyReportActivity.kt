@@ -292,9 +292,10 @@ class DailyReportActivity : AppCompatActivity() {
     // ── LOAD PARTY DETAILS ────────────────────────────────────────────────────
     private fun loadPartyDetails() {
         db.collection(AppConstants.COLLECTION_PARTY_LIST)
-            .addSnapshotListener { snap, _ ->
+            .get()                          // ← one-time fetch, not a live listener
+            .addOnSuccessListener { snap ->
                 partyDetailsMap.clear()
-                snap?.documents?.forEach { doc ->
+                snap.documents.forEach { doc ->
                     partyDetailsMap[doc.id] = Party(
                         partyId   = doc.id,
                         partyName = doc.getString("partyName") ?: "",
@@ -304,6 +305,11 @@ class DailyReportActivity : AppCompatActivity() {
                         address   = doc.getString("address")   ?: ""
                     )
                 }
+                loadTodayData()
+                loadRecentDays()
+            }
+            .addOnFailureListener {
+                // Even if party details fail, still load bills
                 loadTodayData()
                 loadRecentDays()
             }
@@ -348,10 +354,15 @@ class DailyReportActivity : AppCompatActivity() {
             val mobile    = doc.getString("partyMobile")?: ""
             val buyerType = doc.getString("buyerType")  ?: "PARTY"
 
-            val hasParty = pid.isNotBlank() && !pid.startsWith("MAT-") && !pid.startsWith("RET-")
+            // Include both parties AND customers (customers have pid = billNo like MAT-xxxxx)
+            val isCustomer = buyerType.equals("CUSTOMER", ignoreCase = true)
+            val isValidParty = pid.isNotBlank() && !pid.startsWith("STK-")
 
-            if (hasParty) {
-                val pAcc = partyMap.getOrPut(pid) { PartyAccum(pName, marko, mobile, buyerType, 0.0, 0.0) }
+            if (isValidParty) {
+                // Use billNo as key for customers (since each customer bill is separate),
+                // use partyId as key for parties (to aggregate across multiple bills)
+                val mapKey = if (isCustomer) doc.id else pid
+                val pAcc = partyMap.getOrPut(mapKey) { PartyAccum(pName, marko, mobile, buyerType, 0.0, 0.0) }
                 if (txType == "SALE")   { pAcc.saleTotal += grand; totalSale += grand }
                 if (txType == "RETURN") { pAcc.retTotal  += grand }
             } else {
@@ -395,10 +406,11 @@ class DailyReportActivity : AppCompatActivity() {
 
         materialRows.clear(); materialRows.addAll(allMats)
 
-        val buyers = partyMap.entries.map { (pid, acc) ->
-            val d = partyDetailsMap[pid]
+        val buyers = partyMap.entries.map { (key, acc) ->
+            // For parties, look up details from partyDetailsMap; for customers, use bill data directly
+            val d = if (!acc.buyerType.equals("CUSTOMER", ignoreCase = true)) partyDetailsMap[key] else null
             TodayPartyRow(
-                partyId = pid, partyName = acc.name, marko = acc.marko,
+                partyId = key, partyName = acc.name, marko = acc.marko,
                 mobile  = d?.mobileNo ?: acc.mobile, mobile2 = d?.mobileNo2 ?: "",
                 buyerType = acc.buyerType,
                 saleTotal = acc.saleTotal, retTotal = acc.retTotal
@@ -572,13 +584,17 @@ class DailyReportActivity : AppCompatActivity() {
                     val txType = doc.getString("transactionType") ?: "SALE"
                     if (txType == "STOCK_IN") return@forEach
                     val pid = doc.getString("partyId") ?: return@forEach
-                    if (pid.startsWith("MAT-") || pid.startsWith("RET-") || pid.isBlank()) return@forEach
-                    val acc = partyMap.getOrPut(pid) {
+                    if (pid.isBlank() || pid.startsWith("STK-")) return@forEach
+                    val buyerType = doc.getString("buyerType") ?: "PARTY"
+                    val isCustomer = buyerType.equals("CUSTOMER", ignoreCase = true)
+                    // For customers use doc.id as unique key; for parties use partyId to aggregate
+                    val mapKey = if (isCustomer) doc.id else pid
+                    val acc = partyMap.getOrPut(mapKey) {
                         PA(
                             doc.getString("partyName")   ?: "",
                             doc.getString("marko")       ?: "",
                             doc.getString("partyMobile") ?: "",
-                            doc.getString("buyerType")   ?: "PARTY",
+                            buyerType,
                             0.0, 0.0
                         )
                     }
@@ -593,10 +609,10 @@ class DailyReportActivity : AppCompatActivity() {
                         } catch (_: Exception) { dateStr },
                         dateStr = dateStr
                     )
-                    partyMap.forEach { (pid, acc) ->
-                        val d = partyDetailsMap[pid]
+                    partyMap.forEach { (key, acc) ->
+                        val d = if (!acc.buyerType.equals("CUSTOMER", ignoreCase = true)) partyDetailsMap[key] else null
                         section.parties.add(RecentPartyRow(
-                            partyId = pid, partyName = acc.name, marko = acc.marko,
+                            partyId = key, partyName = acc.name, marko = acc.marko,
                             mobile  = d?.mobileNo ?: acc.mobile, mobile2 = d?.mobileNo2 ?: "",
                             buyerType = acc.buyerType, date = dateStr,
                             saleTotal = acc.sale, retTotal = acc.ret
