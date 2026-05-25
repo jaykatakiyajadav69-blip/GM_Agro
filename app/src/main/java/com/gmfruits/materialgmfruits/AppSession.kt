@@ -1,3 +1,4 @@
+
 package com.gmfruits.materialgmfruits
 
 import android.content.Context
@@ -10,9 +11,9 @@ object AppSession {
 
     const val DEFAULT_OWNER_EMAIL = "gmfruitshalvad@gmail.com"
 
-    private const val PREF_NAME        = "gmagro_session"
-    private const val KEY_AUTH_DATE    = "auth_date"
-    private const val KEY_PWD_VERSION  = "pwd_version"  // tracks which password version this device used
+    private const val PREF_NAME       = "gmagro_session"
+    private const val KEY_AUTH_DATE   = "auth_date"
+    private const val KEY_PWD_VERSION = "pwd_version"
 
     private val db = FirebaseFirestore.getInstance()
     private val configDoc get() = db.collection("app_config").document("auth")
@@ -28,7 +29,6 @@ object AppSession {
     }
 
     fun setPassword(password: String, onDone: (Boolean) -> Unit) {
-        // Also update pwd_version (timestamp) so other devices re-auth on next open
         val updates = mapOf(
             "password"    to password,
             "pwd_version" to System.currentTimeMillis()
@@ -72,23 +72,34 @@ object AppSession {
             .apply()
     }
 
-    // Returns true only if: authenticated today AND password hasn't changed since
+    /**
+     * FAST local check — no network call at all.
+     * Returns true only if the stored date == today.
+     * Does NOT verify pwd_version against Firebase.
+     * Use this for the splash/startup fast-path.
+     */
+    fun isAuthenticatedTodayLocal(context: Context): Boolean {
+        return prefs(context).getString(KEY_AUTH_DATE, "") == todayString()
+    }
+
+    /**
+     * Full check (local date + Firebase pwd_version).
+     * Only call this when the local check passes AND you want
+     * to detect a remote password change (e.g. background verify).
+     */
     fun isAuthenticatedToday(context: Context, callback: (Boolean) -> Unit) {
         val p = prefs(context)
         if (p.getString(KEY_AUTH_DATE, "") != todayString()) {
             callback(false); return
         }
-        // Date matches — also verify password version hasn't changed in Firebase
         val localVersion = p.getLong(KEY_PWD_VERSION, 0L)
         configDoc.get()
             .addOnSuccessListener { doc ->
                 val remoteVersion = doc.getLong("pwd_version") ?: 0L
-                // If remote version is newer than what we authenticated with → force re-login
                 callback(remoteVersion <= localVersion)
             }
             .addOnFailureListener {
-                // No internet — trust local session
-                callback(true)
+                callback(true) // No internet — trust local session
             }
     }
 

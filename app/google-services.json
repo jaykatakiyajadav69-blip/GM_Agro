@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "554667895075",
-    "project_id": "gm-fruits-e4397",
-    "storage_bucket": "gm-fruits-e4397.firebasestorage.app"
+    "project_number": "1009517039191",
+    "project_id": "gm-fruits-82b1c",
+    "storage_bucket": "gm-fruits-82b1c.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:554667895075:android:e4c0cbc1b6c22c56704496",
+        "mobilesdk_app_id": "1:1009517039191:android:f8c9d76ae35f30c2ae1d12",
         "android_client_info": {
           "package_name": "com.gmfruits.materialgmfruits"
         }
@@ -15,26 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBQWpPe6fuqFTKThaHb-WxYYkrpjxTc5Hk"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:554667895075:android:199e460aca512d39704496",
-        "android_client_info": {
-          "package_name": "com.rajdeep.stockandbilling"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBQWpPe6fuqFTKThaHb-WxYYkrpjxTc5Hk"
+          "current_key": "AIzaSyBCASAei78P-6NBvjJMdzVClLdybDRmMvw"
         }
       ],
       "services": {

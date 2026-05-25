@@ -1,3 +1,4 @@
+// this code is for another project that i give you for only help
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)

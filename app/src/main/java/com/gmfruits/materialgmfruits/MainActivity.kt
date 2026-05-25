@@ -131,6 +131,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         rootView = findViewById(android.R.id.content)
+
+        // ── ONE-TIME PARTY IMPORT — remove after first run ──────────────────
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        if (!prefs.getBoolean("party_import_done", false)) {
+            PartyImporter.importAllParties(this) {
+                prefs.edit().putBoolean("party_import_done", true).apply()
+            }
+        }
+        // ── END ONE-TIME IMPORT ─────────────────────────────────────────────
+
         initViews()
         setupRecyclerViews()
         setupTransactionTypeTabs()

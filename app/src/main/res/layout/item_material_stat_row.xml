@@ -107,10 +107,10 @@
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="5dp"
-        android:layout_marginTop="8dp"
         android:layout_marginStart="38dp"
-        android:progressTint="#1565C0"
-        android:progressBackgroundTint="#E3F2FD"/>
+        android:layout_marginTop="8dp"
+        android:progressBackgroundTint="#E3F2FD"
+        android:progressTint="#1565C0" />
 
     <!-- Divider -->
     <View

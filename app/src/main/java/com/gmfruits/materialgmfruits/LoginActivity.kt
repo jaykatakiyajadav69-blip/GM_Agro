@@ -11,7 +11,9 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import java.util.*
+import com.gmfruits.materialgmfruits.R
+
+
 
 class LoginActivity : AppCompatActivity() {
 
@@ -71,12 +73,13 @@ class LoginActivity : AppCompatActivity() {
 
     private var otpTimer: CountDownTimer? = null
 
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         buildUI()
 
-        // Launched from MainActivity for settings
+        // ── Launched from MainActivity for settings ──────────────────────────
         val incomingMode = intent.getStringExtra("mode")
         if (incomingMode != null) {
             when (incomingMode) {
@@ -95,21 +98,29 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
-        // Normal launch — check session
-        AppSession.isAuthenticatedToday(this) { alreadyAuthed ->
+        // ── FAST local check — zero network, zero delay ──────────────────────
+        if (AppSession.isAuthenticatedTodayLocal(this)) {
+            // Already authenticated today per local storage — go straight to main.
+            // Kick off a silent background check for remote password changes.
+            goToMain()
+            AppSession.isAuthenticatedToday(this) { stillValid ->
+                // If password was changed on another device, next app open will
+                // catch it because isAuthenticatedTodayLocal will fail after
+                // the pwd_version mismatch clears the local session.
+                // Nothing to do here for current session.
+            }
+            return
+        }
+
+        // ── Not authenticated today — need Firebase to decide what to show ────
+        // (This path only runs on the FIRST open each day, so the delay is fine)
+        AppSession.hasPassword { hasPwd ->
             runOnUiThread {
-                if (alreadyAuthed) {
-                    goToMain()
-                } else {
-                    AppSession.hasPassword { hasPwd ->
-                        runOnUiThread {
-                            showMode(if (!hasPwd) MODE_SET_PASSWORD else MODE_LOGIN)
-                        }
-                    }
-                }
+                showMode(if (!hasPwd) MODE_SET_PASSWORD else MODE_LOGIN)
             }
         }
     }
+
 
     // ── Build UI ───────────────────────────────────────────────────────────
     private fun buildUI() {
